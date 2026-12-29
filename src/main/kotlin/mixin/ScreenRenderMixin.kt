@@ -4,7 +4,7 @@ import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.screens.ChatScreen
 import net.minecraft.client.gui.screens.Screen
-import org.lwjgl.glfw.GLFW
+import org.lwjgl.sdl.SDLMouse
 import org.spongepowered.asm.mixin.Mixin
 import org.spongepowered.asm.mixin.Unique
 import org.spongepowered.asm.mixin.injection.At
@@ -88,14 +88,7 @@ abstract class ScreenRenderMixin {
         val chatLeft = 1
         val chatBottom = client.window.guiScaledHeight - 40
 
-        val windowHandle = chatTextSelect_windowHandle(client)
-
-        val leftMouseDown =
-            windowHandle != 0L &&
-                    GLFW.glfwGetMouseButton(
-                        windowHandle,
-                        GLFW.GLFW_MOUSE_BUTTON_LEFT
-                    ) == GLFW.GLFW_PRESS
+        val leftMouseDown = SDLMouse.SDL_GetMouseState(null, null) and SDLMouse.SDL_BUTTON_LMASK != 0
 
         if (leftMouseDown) {
             val localX = (mouseX - chatLeft) / chatScale
@@ -151,27 +144,4 @@ abstract class ScreenRenderMixin {
         )
     }
 
-    @Unique
-    private fun chatTextSelect_windowHandle(client: Minecraft): Long {
-        val window = client.window
-
-        val method = window.javaClass.methods.firstOrNull {
-            it.parameterCount == 0 &&
-                    it.returnType == Long::class.javaPrimitiveType &&
-                    (
-                            it.name == "handle" ||
-                                    it.name == "getWindow" ||
-                                    it.name == "getWindowHandle" ||
-                                    it.name == "getHandle"
-                            )
-        } ?: return 0L
-
-        val value = method.invoke(window)
-
-        return if (value is Number) {
-            value.toLong()
-        } else {
-            0L
-        }
-    }
 }

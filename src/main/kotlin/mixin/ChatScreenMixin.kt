@@ -2,7 +2,7 @@ package ru.mrdire.chatselect.mixin
 
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.ChatScreen
-import org.lwjgl.glfw.GLFW
+import com.mojang.blaze3d.platform.InputConstants
 import org.spongepowered.asm.mixin.Mixin
 import org.spongepowered.asm.mixin.Unique
 import org.spongepowered.asm.mixin.injection.At
@@ -129,99 +129,6 @@ abstract class ChatScreenMixin {
     }
 
     @Unique
-    private fun chatTextSelect_mouseEventDouble(
-        event: Any,
-        vararg names: String
-    ): Double? {
-        for (name in names) {
-            val method = event.javaClass.methods.firstOrNull {
-                it.name == name && it.parameterCount == 0
-            }
-
-            val value = method?.invoke(event)
-
-            if (value is Number) {
-                return value.toDouble()
-            }
-        }
-
-        for (field in event.javaClass.declaredFields) {
-            if (field.name in names) {
-                field.isAccessible = true
-                val value = field.get(event)
-
-                if (value is Number) {
-                    return value.toDouble()
-                }
-            }
-        }
-
-        return null
-    }
-
-    @Unique
-    private fun chatTextSelect_mouseEventInt(
-        event: Any,
-        vararg names: String
-    ): Int? {
-        for (name in names) {
-            val method = event.javaClass.methods.firstOrNull {
-                it.name == name && it.parameterCount == 0
-            }
-
-            val value = method?.invoke(event)
-
-            if (value is Number) {
-                return value.toInt()
-            }
-        }
-
-        for (field in event.javaClass.declaredFields) {
-            if (field.name in names) {
-                field.isAccessible = true
-                val value = field.get(event)
-
-                if (value is Number) {
-                    return value.toInt()
-                }
-            }
-        }
-
-        return null
-    }
-
-    @Unique
-    private fun chatTextSelect_keyEventInt(
-        event: Any,
-        vararg names: String
-    ): Int? {
-        for (name in names) {
-            val method = event.javaClass.methods.firstOrNull {
-                it.name == name && it.parameterCount == 0
-            }
-
-            val value = method?.invoke(event)
-
-            if (value is Number) {
-                return value.toInt()
-            }
-        }
-
-        for (field in event.javaClass.declaredFields) {
-            if (field.name in names) {
-                field.isAccessible = true
-                val value = field.get(event)
-
-                if (value is Number) {
-                    return value.toInt()
-                }
-            }
-        }
-
-        return null
-    }
-
-    @Unique
     private fun chatTextSelect_isClickableChatComponent(
         mouseX: Double,
         mouseY: Double
@@ -275,41 +182,9 @@ abstract class ChatScreenMixin {
     ) {
         if (!ChatTextSelectState.enabled) return
 
-        val mouseX = chatTextSelect_mouseEventDouble(
-            event,
-            "x",
-            "mouseX",
-            "getX",
-            "getMouseX"
-        ) ?: return
-
-        val mouseY = chatTextSelect_mouseEventDouble(
-            event,
-            "y",
-            "mouseY",
-            "getY",
-            "getMouseY"
-        ) ?: return
-
-        val button = chatTextSelect_mouseEventInt(
-            event,
-            "button",
-            "key",
-            "getButton",
-            "buttonId"
-        ) ?: return
-
-//        LOGGER.info(
-//            "ChatTextSelect mouseClicked: x={}, y={}, button={}, doubled={}",
-//            mouseX,
-//            mouseY,
-//            button,
-//            doubled
-//        )
-
-        println("ChatTextSelect mouseClicked: x=$mouseX, y=$mouseY, button=$button, doubled=$doubled")
-
-        if (button != GLFW.GLFW_MOUSE_BUTTON_LEFT) return
+        if (event.button() != InputConstants.MOUSE_BUTTON_LEFT) return
+        val mouseX = event.x()
+        val mouseY = event.y()
 
         if (chatTextSelect_isClickableChatComponent(mouseX, mouseY)) {
             ChatTextSelection.clear()
@@ -366,19 +241,6 @@ abstract class ChatScreenMixin {
         }
     }
 
-//    @Inject(method = ["mouseReleased"], at = [At("HEAD")], cancellable = false)
-//    private fun onMouseReleased(
-//        mouseX: Double,
-//        mouseY: Double,
-//        button: Int,
-//        cir: CallbackInfoReturnable<Boolean>
-//    ) {
-//        if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
-//            chatTextSelect_mouseDown = false
-//            ChatTextSelection.finish()
-//        }
-//    }
-
     @Inject(method = ["keyPressed"], at = [At("HEAD")], cancellable = true)
     private fun onKeyPressed(
         event: KeyEvent,
@@ -386,35 +248,9 @@ abstract class ChatScreenMixin {
     ) {
         if (!ChatTextSelectState.enabled) return
 
-        val keyCode = chatTextSelect_keyEventInt(
-            event,
-            "key",
-            "keyCode",
-            "keycode",
-            "getKey",
-            "getKeyCode"
-        ) ?: return
-
-        val modifiers = chatTextSelect_keyEventInt(
-            event,
-            "modifiers",
-            "mods",
-            "getModifiers"
-        ) ?: 0
-
-        println("ChatTextSelect keyPressed: keyCode=$keyCode, modifiers=$modifiers")
-
-        val isCopy = keyCode == GLFW.GLFW_KEY_C &&
-                modifiers and GLFW.GLFW_MOD_CONTROL != 0
-
-        if (isCopy) {
-            println("ChatTextSelect Ctrl+C detected, hasSelection=${ChatTextSelection.hasSelection()}")
-
-            if (ChatTextSelection.hasSelection()) {
-                ChatTextSelection.copyToClipboard(chatTextSelect_client())
-                println("ChatTextSelect copied selection")
-                cir.returnValue = true
-            }
+        if (event.isCopy && ChatTextSelection.hasSelection()) {
+            ChatTextSelection.copyToClipboard(chatTextSelect_client())
+            cir.returnValue = true
         }
     }
 

@@ -5,7 +5,6 @@ import net.fabricmc.api.ClientModInitializer
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper
 import net.minecraft.client.KeyMapping
-import org.lwjgl.glfw.GLFW
 
 class ChatTextSelectClient : ClientModInitializer {
     override fun onInitializeClient() {
@@ -13,8 +12,8 @@ class ChatTextSelectClient : ClientModInitializer {
         val toggleKey = KeyMappingHelper.registerKeyMapping(
             KeyMapping(
                 "key.chattextselect.toggle",
-                InputConstants.Type.KEYSYM,
-                GLFW.GLFW_KEY_RIGHT_ALT,
+                InputConstants.Type.KEYBOARD,
+                InputConstants.KEY_RALT,
                 KeyMapping.Category.MISC
             )
         )
